@@ -12,24 +12,15 @@ import dashboard.componentes as cmp
 import dashboard.dados as dados
 import dashboard.graficos.grafs as graficos
 
-REBANHOS = {
-    "quant_bovinos": "Bovinos",
-    "quant_suinos": "Suínos",
-    "quant_ovinos": "Ovinos",
-    "quant_caprinos": "Caprinos",
-    "quant_equinos": "Equinos",
-}
-
-
 def _mil_reais(df: pd.DataFrame, cod_variavel: str) -> pd.DataFrame:
-    """Variável do SIDRA em Mil Reais -> R$."""
-    d = dados.filtrar(df, cod_variavel=cod_variavel)
-    d["valor"] = d["valor"] * 1000
-    return d
+    """Variável do SIDRA em Mil Reais para reais."""
+    dtf = dados.filtrar(df, cod_variavel=cod_variavel)
+    dtf["valor"] = dtf["valor"] * 1000
+    return dtf
 
 
 def _escala(df: pd.DataFrame, divisor: float) -> pd.DataFrame:
-    """Divide os valores (ex.: divisor=1e6 passa de R$ para R$ milhões)."""
+    """Divide os valores (ex.: divisor=1e6 converte de R$ para milhões de reais)."""
     return df.assign(valor=df["valor"] / divisor)
 
 
@@ -95,48 +86,48 @@ def indicador_054(df: pd.DataFrame):
         "6574": "Serviços privados",
         "528": "Administração pública",
     }
-    d = dados.filtrar(df, cod_variavel=list(setores))
-    d["setor"] = d["cod_variavel"].map(setores)
+    dtf = dados.filtrar(df, cod_variavel=list(setores))
+    dtf["setor"] = dtf["cod_variavel"].map(setores)
 
     cmp.renderizar_grafico(
-        graficos.grafico_areas_empilhadas(d, serie="setor", unidade="% do VAB", casas=1)
+        graficos.grafico_areas_empilhadas(dtf, serie="setor", unidade="% do VAB", casas=1)
     )
 
 
 def indicador_055(df: pd.DataFrame):
-    d = dados.filtrar(df, cod_variavel="706")
-    ano = cmp.dropdown_anos(d, key="ind055_ano")
+    dtf = dados.filtrar(df, cod_variavel="706")
+    ano = cmp.dropdown_anos(dtf, key="ind055_ano")
 
-    d = dados.filtrar(d, ano=ano)
-    d = dados.so_secoes_cnae(d, "categoria_1")
-    d = d.dropna(subset=["valor"])
-    d = d[d["valor"] > 0]
+    dtf = dados.filtrar(dtf, ano=ano)
+    dtf = dados.so_secoes_cnae(dtf, "categoria_1")
+    dtf = dtf.dropna(subset=["valor"])
+    dtf = dtf[dtf["valor"] > 0]
 
-    if d.empty:
+    if dtf.empty:
         cmp.exibir_mensagem_sem_dados()
         return
 
     cmp.renderizar_grafico(
-        graficos.grafico_treemap(d, rotulo="categoria_1", unidade="unidades locais")
+        graficos.grafico_treemap(dtf, rotulo="categoria_1", unidade="unidades locais")
     )
 
 
 def indicador_056(df: pd.DataFrame):
-    d = dados.filtrar(df, cod_variavel="707")
-    d = dados.so_secoes_cnae(d, "categoria_1")
+    dtf = dados.filtrar(df, cod_variavel="707")
+    dtf = dados.so_secoes_cnae(dtf, "categoria_1")
 
-    if d["ano"].nunique() < 2:
+    if dtf["ano"].nunique() < 2:
         cmp.exibir_mensagem_sem_dados()
         return
 
     # compara o primeiro com o último ano disponível
-    primeiro = d["ano"].min()
-    ultimo = d["ano"].max()
-    d = dados.filtrar(d, ano=[primeiro, ultimo])
-    d["ano"] = d["ano"].astype(str)
+    primeiro = dtf["ano"].min()
+    ultimo = dtf["ano"].max()
+    dtf = dados.filtrar(dtf, ano=[primeiro, ultimo])
+    dtf["ano"] = dtf["ano"].astype(str)
 
     cmp.renderizar_grafico(
-        graficos.grafico_halteres(d, categoria="categoria_1", serie="ano", unidade="pessoas ocupadas")
+        graficos.grafico_halteres(dtf, categoria="categoria_1", serie="ano", unidade="pessoas ocupadas")
     )
 
 
@@ -160,62 +151,68 @@ def _escolher_produto(df: pd.DataFrame, cod_variavel: str, key: str) -> str:
 def indicador_057(df: pd.DataFrame):
     produto = _escolher_produto(df, "109", key="ind057_produto")
 
-    medidas = {"109": "Área plantada", "216": "Área colhida"}
-    d = dados.filtrar(df, cod_variavel=list(medidas), categoria_1=produto)
-    d["medida"] = d["cod_variavel"].map(medidas)
+    medidas = {
+        "109": "Área plantada",
+        "216": "Área colhida"
+    }
 
-    d = cmp.slider_anos(d, key="ind057_anos")
+    dtf = dados.filtrar(df, cod_variavel=list(medidas), categoria_1=produto)
+    dtf["medida"] = dtf["cod_variavel"].map(medidas)
+
+    dtf = cmp.slider_anos(dtf, key="ind057_anos")
     cmp.renderizar_grafico(
-        graficos.grafico_linhas(d, serie="medida", unidade="hectares")
+        graficos.grafico_linhas(dtf, serie="medida", unidade="hectares")
     )
 
 
 def indicador_058(df: pd.DataFrame):
     produto = _escolher_produto(df, "109", key="ind058_produto")
-    d = dados.filtrar(df, cod_variavel="214", categoria_1=produto)
-    d = d.dropna(subset=["valor"])
 
-    if d.empty:
+    dtf = dados.filtrar(df, cod_variavel="214", categoria_1=produto)
+    dtf = dtf.dropna(subset=["valor"])
+
+    if dtf.empty:
         cmp.exibir_mensagem_sem_dados()
         return
 
-    unidade = d["uni_medida"].iloc[-1]  # varia por produto (toneladas, mil frutos...)
-    d = cmp.slider_anos(d, key="ind058_anos")
+    unidade = dtf["uni_medida"].iloc[-1]  # varia por produto (toneladas, mil frutos...)
+    dtf = cmp.slider_anos(dtf, key="ind058_anos")
 
     cmp.renderizar_grafico(
-        graficos.grafico_barras(d, unidade=unidade)
+        graficos.grafico_barras(dtf, unidade=unidade)
     )
 
 
 def indicador_059(df: pd.DataFrame):
     produto = _escolher_produto(df, "109", key="ind059_produto")
-    d = dados.filtrar(df, cod_variavel="112", categoria_1=produto)
-    d = d.dropna(subset=["valor"])
 
-    if d.empty:
+    dtf = dados.filtrar(df, cod_variavel="112", categoria_1=produto)
+    dtf = dtf.dropna(subset=["valor"])
+
+    if dtf.empty:
         cmp.exibir_mensagem_sem_dados()
         return
 
-    d = cmp.slider_anos(d, key="ind059_anos")
+    dtf = cmp.slider_anos(dtf, key="ind059_anos")
     cmp.renderizar_grafico(
-        graficos.grafico_linhas(d, unidade="kg/ha")
+        graficos.grafico_linhas(dtf, unidade="kg/ha")
     )
 
 
 def indicador_060(df: pd.DataFrame):
-    # só anos em Real: os anos antigos estão em outras moedas e não são comparáveis
+    # só anos em Real: tem alguns anos mais antigos em outras moedas
     em_reais = dados.filtrar(df, uni_medida="Mil Reais")
-    d = _mil_reais(em_reais, "215")
+    dtf = _mil_reais(em_reais, "215")
 
-    ano = cmp.dropdown_anos(d, key="ind060_ano")
-    d = dados.filtrar(d, ano=ano)
-    d = dados.sem_total(d, "categoria_1")
+    ano = cmp.dropdown_anos(dtf, key="ind060_ano")
+    dtf = dados.filtrar(dtf, ano=ano)
+    dtf = dados.sem_total(dtf, "categoria_1")
 
-    if d.empty:
+    if dtf.empty:
         cmp.exibir_mensagem_sem_dados()
         return
 
-    maiores = d.nlargest(10, "valor")
+    maiores = dtf.nlargest(10, "valor")
     maiores = _escala(maiores, 1e6)
 
     cmp.renderizar_grafico(
@@ -224,6 +221,14 @@ def indicador_060(df: pd.DataFrame):
 
 
 def indicador_061(df: pd.DataFrame):
+    REBANHOS = {
+        "quant_bovinos": "Bovinos",
+        "quant_suinos": "Suínos",
+        "quant_ovinos": "Ovinos",
+        "quant_caprinos": "Caprinos",
+        "quant_equinos": "Equinos",
+    }
+
     cmp.renderizar_grafico(
         graficos.grafico_pequenos_multiplos(df, serie="nome_variavel", nomes=REBANHOS, unidade="cabeças")
     )
@@ -234,20 +239,24 @@ def indicador_062(df: pd.DataFrame):
         "quant_leite": "Quantidade (litros)",
         "valor_leite": "Valor (R$ a preços de 2010)",
     }
+
     cmp.renderizar_grafico(
         graficos.grafico_pequenos_multiplos(df, serie="nome_variavel", nomes=nomes, colunas=2)
     )
 
 
 def indicador_063(silvicultura: pd.DataFrame, extrativismo: pd.DataFrame):
-    atividades = {"Silvicultura": silvicultura, "Extração vegetal": extrativismo}
+    atividades = {
+        "Silvicultura": silvicultura,
+        "Extração vegetal": extrativismo
+    }
 
     partes = []
     for nome, df in atividades.items():
-        d = dados.filtrar(df, categoria_1="Total", uni_medida="Mil Reais")  # só anos em Real
-        d = _escala(d, 1000)  # Mil Reais -> R$ milhões
-        d["atividade"] = nome
-        partes.append(d)
+        dtf = dados.filtrar(df, categoria_1="Total", uni_medida="Mil Reais")  # só anos em Real
+        dtf = _escala(dtf, 1000)  # Mil Reais -> R$ milhões
+        dtf["atividade"] = nome
+        partes.append(dtf)
 
     cmp.renderizar_grafico(
         graficos.grafico_linhas(pd.concat(partes), serie="atividade", unidade="R$ milhões", casas=1)

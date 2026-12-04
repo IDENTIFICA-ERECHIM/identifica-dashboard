@@ -13,9 +13,6 @@ import dashboard.dados as dados
 import dashboard.formatacao as fmt
 import dashboard.graficos.grafs as graficos
 
-CONDICOES_PRINCIPAIS = ["73554", "1055", "73553", "1058"]  # Próprio, Alugado, Cedido, Outra condição
-
-
 def indicador_029(df: pd.DataFrame):
     # classificações: 1 sexo, 2 cor ou raça, 3 idade
     cmp.exibir_total_destaque(df, "Taxa de alfabetização (15+)", unidade="%", casas=1)
@@ -79,11 +76,13 @@ def indicador_035(df: pd.DataFrame):
 
 
 def indicador_036(df: pd.DataFrame):
+    CONDICOES_PRINCIPAIS_DOMICILIO = ["73554", "1055", "73553", "1058"]  # Próprio, Alugado, Cedido, Outra condição
+
     total = dados.filtrar(df, cod_variavel="381", categoria_1="Total")
     partes = dados.filtrar(df, nome_variavel="participacao_condicao_ocupacao",
-                           cod_categoria_1=CONDICOES_PRINCIPAIS)
+                           cod_categoria_1=CONDICOES_PRINCIPAIS_DOMICILIO)
 
-    # número total de domicílios no furo da rosca
+    # número total de domicílios no centro do graf de rosca
     if total.empty:
         texto_central = ""
     else:
@@ -131,15 +130,15 @@ def indicador_041(df: pd.DataFrame):
 
 def indicador_042(df: pd.DataFrame):
     # classificações: 1 meio de transporte, 2 nível de instrução, 3 cor ou raça
-    d = dados.filtrar_totais(df, exceto=("categoria_1",))
-    total = dados.filtrar(d, categoria_1="Total")["valor"].sum()
+    dtf = dados.filtrar_totais(df, exceto=("categoria_1",))
+    total = dados.filtrar(dtf, categoria_1="Total")["valor"].sum()
 
     # cada meio de transporte como % de quem trabalha fora de casa
-    d = dados.sem_total(d, "categoria_1")
-    d = d.assign(valor=d["valor"] / total * 100)
+    dtf = dados.sem_total(dtf, "categoria_1")
+    dtf = dtf.assign(valor=dtf["valor"] / total * 100)
 
     cmp.renderizar_grafico(
-        graficos.grafico_barras_horizontal(d, y="categoria_1", unidade="% de quem trabalha fora de casa", casas=1)
+        graficos.grafico_barras_horizontal(dtf, y="categoria_1", unidade="% de quem trabalha fora de casa", casas=1)
     )
 
 
@@ -158,6 +157,7 @@ def indicador_043(df: pd.DataFrame):
         "Grupo de idade": "categoria_2",
         "Sexo": "categoria_1",
     }
+
     cmp.explorar_por_classificacao(percentual, dimensoes, key="ind043_dim", unidade="%")
 
 

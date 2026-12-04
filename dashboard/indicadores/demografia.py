@@ -14,11 +14,6 @@ import dashboard.formatacao as fmt
 import dashboard.graficos.grafs as graficos
 import dashboard.cores as tema
 
-FAIXAS_IPEA = ["0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-39", "40-49", "50-59", "60-69", "70+"]
-FAIXAS_CENSO = [f"{i} a {i + 4} anos" for i in range(0, 100, 5)] + ["100 anos ou mais"]
-REGIOES = ["Norte", "Nordeste", "Sudeste", "Sul", "Centro-Oeste"]
-
-
 def indicador_001(df: pd.DataFrame):
     pop_estimada = dados.filtrar(df, nome_variavel="populacao")
     cmp.exibir_valor_mais_recente_destaque(pop_estimada, "População Estimada")
@@ -60,6 +55,9 @@ def indicador_004(df: pd.DataFrame):
     )
 
 def indicador_005(historico: pd.DataFrame, censo: pd.DataFrame):
+    FAIXAS_IPEA = ["0-4", "5-9", "10-14", "15-19", "20-24", "25-29", "30-39", "40-49", "50-59", "60-69", "70+"]
+    FAIXAS_CENSO = [f"{i} a {i + 4} anos" for i in range(0, 100, 5)] + ["100 anos ou mais"]
+
     fonte = cmp.botoes_escolha(
         "Fonte",
         ["IBGE, Censo 2022", "Série histórica (Ipea)"],
@@ -167,6 +165,8 @@ def indicador_010(df: pd.DataFrame):
     )
 
 def indicador_011(municipio: pd.DataFrame, uf: pd.DataFrame, internacional: pd.DataFrame):
+    REGIOES = ["Norte", "Nordeste", "Sudeste", "Sul", "Centro-Oeste"]
+
     col1, col2, col3 = st.columns(3)
     with col1:
         cmp.exibir_total_destaque(municipio, "Vieram de outro município")
