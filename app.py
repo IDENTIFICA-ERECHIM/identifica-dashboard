@@ -17,6 +17,13 @@ st.set_page_config(
     page_icon="img/icone.png",
     layout="wide"
 )
+layout.aplicar_tema_na_pagina()
+
+st.markdown(
+    '<a id="topo_pag"></a>',
+    unsafe_allow_html=True
+)
+
 if "boas_vindas" not in st.session_state:
     st.session_state.boas_vindas = True
     layout.modal_boas_vindas()
@@ -24,10 +31,16 @@ if "boas_vindas" not in st.session_state:
 
 with st.container(horizontal=True, horizontal_alignment="center", vertical_alignment="center"):
     st.image("img/logo.png", width=120)
+    st.space(size="xsmall")
     st.title("IDENTIFICA - Dashboard Municipal Erechim/RS", width="content")
 
+    st.space(size="medium")
+
+    if st.button(":material/palette:", type="tertiary", help="Trocar tema"):
+        layout.modal_escolher_tema()
+
 st.caption(
-    "Diagnóstico socioeconômico de Erechim, integrando dados públicos de diversas fontes.",
+    "Painel socioeconômico de Erechim, integrando dados públicos de diversas fontes.",
     text_alignment="center",
 )
 

@@ -20,14 +20,19 @@ import dashboard.graficos.grafs as graficos
 
 import dashboard.graficos.configs_grafs as cfg
 
+import dashboard.cores as tema
+
 
 CONFIG_PLOTLY = {"displayModeBar": False}
 
 
 def renderizar_grafico(fig: go.Figure, key: str | None = None):
     altura = fig.to_dict().get("layout", {}).get("height")
+
     if altura is None:
         fig.update_layout(height=cfg.ALTURA_GRAFICO)
+
+    fig.update_layout(template="identifica_" + tema.tema_atual())  # para atualizar o tema
 
     st.plotly_chart(fig, theme=None, config=CONFIG_PLOTLY, key=key)
 

@@ -25,9 +25,16 @@ def indicador_029(df: pd.DataFrame):
     cmp.explorar_por_classificacao(df, dimensoes, key="ind029_dim", unidade="%")
 
 
-def indicador_030(df: pd.DataFrame):
+def indicador_030(df: pd.DataFrame, alfabetizacao: pd.DataFrame):
     # classificações: 1 sexo, 2 cor ou raça, 3 grupo de idade, 4 deficiência
-    cmp.exibir_total_destaque(df, "Taxa de analfabetismo (15+)", unidade="%", casas=1)
+
+    # o dado na tabela do analfabetizmo era diferente da tabela da alfabetizacao. Por isso,
+    # resolvi fazer o calculo do destaque com base na tabela de alfabetizacao (%analfabetismo = 100 - %alfabetizacao)
+    alfab_total = dados.filtrar_totais(alfabetizacao)
+    analf_total = alfab_total.copy()
+    analf_total["valor"] = 100 - analf_total["valor"]
+
+    cmp.exibir_valor_mais_recente_destaque(analf_total, "Taxa de analfabetismo (15+)", unidade="%", casas=1)
 
     dimensoes = {
         "Grupo de idade": "categoria_3",
@@ -135,7 +142,16 @@ def indicador_042(df: pd.DataFrame):
 
     # cada meio de transporte como % de quem trabalha fora de casa
     dtf = dados.sem_total(dtf, "categoria_1")
-    dtf = dtf.assign(valor=dtf["valor"] / total * 100)
+    dtf = dtf[["categoria_1", "valor"]]
+
+    # pessoas que estão contadas no Total, mas não estão em nenhum meio de transporte
+    resto = total - dtf["valor"].sum()
+    if resto > 0:
+        linha_resto = pd.DataFrame({"categoria_1": ["Não informado"], "valor": [resto]})
+        dtf = pd.concat([dtf, linha_resto], ignore_index=True)
+
+    dtf["valor"] = dtf["valor"] / total * 100
+
 
     cmp.renderizar_grafico(
         graficos.grafico_barras_horizontal(dtf, y="categoria_1", unidade="% de quem trabalha fora de casa", casas=1)

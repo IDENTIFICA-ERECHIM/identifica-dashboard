@@ -6,9 +6,9 @@ eixo = "Demografia"
 tema = "População total e evolução"
 titulo = "População residente total"
 tabelas = ["populacao_estimada"]
-descricao = "Estimativa anual da população residente."
-aviso = ""
-fonte = "Série ESTIMA_PO do IPEA"
+descricao = "População residente"
+aviso = "Anos com censo utilizam dados do censo (marcados com um losango). Os demais são estimativas do IPEA"
+fonte = "Séries ESTIMA_PO e POPTOT do IPEA"
 
 
 
@@ -24,7 +24,10 @@ $$
 \small \left(\frac{\text{População no ano}}{\text{População no ano anterior}} - 1\right) \times 100
 $$
 '''
-aviso = "Só aparece quando existem dados da estimativa populacional no ano anterior."
+aviso = """
+Só aparece quando existem dados da estimativa populacional no ano anterior. Se atentar com recalibrações do IBGE:
+picos podem ocorrer por conta de mudanças metodológicas.
+"""
 fonte = "Cálculo próprio com base no valor do IND-001"
 
 
@@ -34,11 +37,11 @@ cod = "IND-003"
 eixo = "Demografia"
 tema = "Urbanização e ruralidade"
 titulo = "População urbana e rural"
-tabelas = ["populacao_urbana_rural"]
+tabelas = ["populacao_urbana_rural", "densidade_demografica"]
 descricao = """
 População residente em área urbana e rural em cada Censo.
 """
-aviso = "Dados decenais (anos de Censo)."
+aviso = "Dados decenais (anos de Censo). As barras mais opacas são de anos cuja área municipal era diferente da atual"
 fonte = "Séries POPUR e POPRU do IPEA"
 
 
@@ -103,6 +106,7 @@ A mediana é o valor que divide um conjunto de valores ao meio. Ou seja, metade 
 """
 aviso = "Censo 2022."
 fonte = "Tabela 9515 do SIDRA"
+largo=true
 
 
 
@@ -121,7 +125,7 @@ Quanto maior é a razão de dependência, maior a “carga” demográfica sobre
 '''
 aviso = ""
 fonte = "Cálculo próprio com base nas séries de população por faixa etária do IPEA"
-
+largo=true
 
 
 [[indicador]]
@@ -149,12 +153,12 @@ tema = "Território e densidade"
 titulo = "Densidade demográfica"
 tabelas = ["densidade_demografica"]
 descricao = '''
-Habitantes por km²:
+Habitantes por km². Ajuda a entender como a população está distribuída pelo território:
 $$
 \small \frac{\text{população total}}{\text{área do município (km}^2\text{)}}
 $$
 '''
-aviso = "A área do município pode mudar entre Censos."
+aviso = "A área do município pode mudar entre Censos. As barras mais acinzentadas são de anos cuja área municipal era diferente da atual"
 largo = true
 fonte = "Cálculo próprio com base nas séries POPTOT e AREA do IPEA"
 
@@ -445,7 +449,7 @@ cod = "IND-030"
 eixo = "Social"
 tema = "Educação"
 titulo = "Taxa de analfabetismo 15+"
-tabelas = ["analfabetismo_15p"]
+tabelas = ["analfabetismo_15p", "alfabetizacao_15p"]
 descricao = """
 Percentual de pessoas de 15 anos ou mais que **não** sabem ler e escrever.
 """
@@ -537,7 +541,9 @@ tabelas = ["condicao_ocupacao_domicilio"]
 descricao = """
 Participação de cada condição (**próprio, alugado, cedido, outra**) no total de domicílios ocupados.
 """
-aviso = "Censo 2022."
+aviso = """
+Censo 2022. Censo 2022. O total desta tabela do IBGE difere levemente do total de domicílios do IND-034 por diferenças de apuração entre tabelas.
+"""
 fonte = "Cálculo próprio com base na tabela 9928 do SIDRA"
 largo=true
 
@@ -647,6 +653,11 @@ titulo = "Pessoas com deficiência/prevalência"
 tabelas = ["pessoas_deficiencia"]
 descricao = """
 Percentual de pessoas de 2 anos ou mais com deficiência (prevalência) e o número absoluto.
+
+O IBGE considera como deficiente, as pessoas que declararam **muita dificuldade** ou que **não conseguem de modo algum** realizar ao menos uma
+destas atividades, mesmo com aparelhos de auxílio:
+
+- enxergar; ouvir; andar/subir degraus; usar braços e mãos; funções mentais (aprender, lembrar)
 """
 aviso = "Censo 2022."
 fonte = "Tabela 10125 do SIDRA"
@@ -931,9 +942,9 @@ tema = "Pecuária"
 titulo = "Produção e valor do leite"
 tabelas = ["info_leite"]
 descricao = """
-Quantidade de leite produzida e seu valor.
+Quantidade de leite produzida e seu valor (em reais a preços de 2010).
 """
-aviso = ""
+aviso = "'a preços de 2010' significa que os valores foram corrigidos pela inflação para o poder de compra de 2010."
 largo = true
 fonte = "Séries QUANTLEITE e VALORLEITE do IPEA"
 
@@ -1006,7 +1017,7 @@ tabelas = ["credito_rural"]
 descricao = """
 Estoque de crédito rural a preços constantes de 2010.
 """
-aviso = ""
+aviso = "'a preços de 2010' significa que os valores foram corrigidos pela inflação para o poder de compra de 2010."
 fonte = "Série CREAT do IPEA"
 
 

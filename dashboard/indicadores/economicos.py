@@ -332,6 +332,8 @@ def indicador_069(df: pd.DataFrame):
 
 def indicador_070(df: pd.DataFrame):
     investimento = dados.filtrar(df, nome_variavel="invest_publico_municipal")
+    investimento = investimento[investimento["ano"] >= 1995] # p mostrar so a partir de quando o Brasil começou a usar real
+
     cmp.exibir_valor_mais_recente_destaque(investimento, "Investimento", unidade="R$")
 
     investimento_milhoes = _escala(investimento, 1e6)

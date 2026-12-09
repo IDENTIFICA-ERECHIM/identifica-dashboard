@@ -1,13 +1,7 @@
 [theme]
-base = "light"
-primaryColor = "#007173"
-backgroundColor = "#E1E1E1"
-secondaryBackgroundColor = "#D9D9D9"
-textColor = "#4B4B4B"
-linkColor = "#007299"
-borderColor = "#BFBFBF"
 baseRadius = "0.6rem"
-chartCategoricalColors = ["#9A7200", "#70BDDF", "#719872", "#BDBB72", "#0074BE", "#9B1300", "#9B1D72"]
+primaryColor = "#0099BD"
+font = "Gelasio:https://fonts.googleapis.com/css2?family=Gelasio:wght@400;600;700&display=swap"
 
 [client]
 toolbarMode = "minimal"

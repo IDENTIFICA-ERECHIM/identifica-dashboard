@@ -27,6 +27,14 @@ cd identifica-etl
 docker compose up -d mysql
 ```
 
+- Nessa etapa, se ocorrer um erro dizendo que a porta está sendo usada, talvez você tenha o mysql rodando na sua máqina. Desabilite:
+
+```sh
+sudo systemctl disable --now mysql
+```
+<small>obs: comando Linux</small>
+
+
 3. Configure o `.env` com base no `.env.example`
 
 4. Rodar

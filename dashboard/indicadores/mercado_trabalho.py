@@ -12,6 +12,8 @@ import dashboard.dados as dados
 import dashboard.graficos.grafs as graficos
 import dashboard.cores as tema
 
+import streamlit as st
+
 # os indicadores 15-20 estao na mesma tabela do SIDRA
 def inds15_20_helper(df: pd.DataFrame, cod_variavel: str, rotulo: str, unidade_grafico: str, unidade_destaque: str = "", fator: float = 1):
     serie = dados.filtrar(df, cod_variavel=cod_variavel)
@@ -112,30 +114,51 @@ def indicador_023(df: pd.DataFrame):
 def _soma_anual(df: pd.DataFrame, nome_variavel: str) -> pd.DataFrame:
     # as séries do Novo Caged são mensais. Como o ETL atualmente está trabalhando somente com o ano, somamos.
     dtf = dados.filtrar(df, nome_variavel=nome_variavel)
-    return dtf.groupby("ano", as_index=False)["valor"].sum()
+    return dtf.groupby("ano", as_index=False).agg(
+        valor=("valor", "sum"),
+        meses=("mes", "nunique"),
+    )
+
+def _exibir_caged(df: pd.DataFrame, nome_variavel: str, key: str, unidade: str, com_sinal: bool = False):
+    visao = cmp.botoes_escolha("Visão", ["Por ano", "Por mês"], key=key + "_visao")
+
+    if visao == "Por ano":
+        anual = _soma_anual(df, nome_variavel)
+
+        if com_sinal:
+            fig = graficos.grafico_barras_com_sinal(anual, unidade=unidade)
+        else:
+            fig = graficos.grafico_barras(anual, unidade=unidade)
+        cmp.renderizar_grafico(fig)
+
+        # avisar se o ano nao esta completo
+        ultimo = anual.sort_values("ano").iloc[-1]
+        if ultimo["meses"] < 12:
+            st.caption(f"{int(ultimo['ano'])}: apenas {int(ultimo['meses'])} meses divulgados até agora.")
+    else:
+        dtf = dados.filtrar(df, nome_variavel=nome_variavel)
+        ano = cmp.dropdown_anos(dtf, key=key + "_ano")
+        mensal = dados.filtrar(dtf, ano=ano)
+
+        cmp.renderizar_grafico(
+            graficos.grafico_barras_mensal(mensal, unidade=unidade, com_sinal=com_sinal)
+        )
 
 
 def indicador_024(df: pd.DataFrame):
-    admissoes = _soma_anual(df, "admissoes")
-    cmp.renderizar_grafico(
-        graficos.grafico_barras(admissoes, unidade="admissões")
-    )
+    _exibir_caged(df, "admissoes", key="ind024", unidade="admissões")
 
 
 def indicador_025(df: pd.DataFrame):
-    desligamentos = _soma_anual(df, "desligamentos")
-    cmp.renderizar_grafico(
-        graficos.grafico_barras(desligamentos, unidade="desligamentos")
-    )
+    _exibir_caged(df, "desligamentos", key="ind025", unidade="desligamentos")
+
 
 
 def indicador_026(df: pd.DataFrame):
     saldo = _soma_anual(df, "saldo_empregos")
-    cmp.exibir_valor_mais_recente_destaque(saldo, "Saldo")
+    cmp.exibir_valor_mais_recente_destaque(saldo[saldo["meses"] == 12], "Saldo")
 
-    cmp.renderizar_grafico(
-        graficos.grafico_barras_com_sinal(saldo, unidade="vínculos")
-    )
+    _exibir_caged(df, "saldo_empregos", key="ind026", unidade="vínculos", com_sinal=True)
 
 
 def indicador_027(df: pd.DataFrame):

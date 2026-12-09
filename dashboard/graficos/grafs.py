@@ -43,7 +43,7 @@ def grafico_linhas(df, serie=None, cores=None, unidade="",
             marker=dict(
                 size=8,
                 line=dict(
-                    color="white",
+                    color=tema.FUNDO,
                     width=2
                 )
             ),
@@ -79,7 +79,10 @@ def grafico_linhas(df, serie=None, cores=None, unidade="",
 
 
 # GRÁFICOS DE BARRAS
-def grafico_barras(df, cor_barra=tema.AZUL, unidade="", casas=0) -> go.Figure:
+def grafico_barras(df, cor_barra=None, unidade="", casas=0) -> go.Figure:
+    if cor_barra is None:
+        cor_barra = tema.AZUL
+
     fig = go.Figure(go.Bar(
         x=df["ano"],
         y=df["valor"],
@@ -131,7 +134,7 @@ def grafico_barras_empilhadas(df, serie, cores=None, unidade="", casas=0, tipo_e
             name=nome,
             marker_color=utg.cor_da_serie(cores, nome, i),
             marker_line=dict(
-                color="white",
+                color=tema.FUNDO,
                 width=1.5
             ),
             hovertemplate=utg.texto_hover("y", casas, unidade, nome)
@@ -147,6 +150,10 @@ def grafico_barras_empilhadas(df, serie, cores=None, unidade="", casas=0, tipo_e
 
 def grafico_barras_com_media_movel(df, janela=3, unidade="", casas=1) -> go.Figure:
     dtf = df.sort_values("ano")
+
+    # reindexar por anos, para que a media movel n apareca se tiverem anos faltando
+    todos_anos = range(int(dtf["ano"].min()), int(dtf["ano"].max()) + 1)
+    dtf = dtf.set_index("ano").reindex(todos_anos).rename_axis("ano").reset_index()
 
     media_movel = dtf["valor"].rolling(
         janela,
@@ -276,7 +283,7 @@ def grafico_barras_horizontais_composicao(df, linhas, partes, cores=None, casas=
             orientation="h",
             marker_color=utg.cor_da_serie(cores, nome, i),
             marker_line=dict( # borda entre os segmentos da barra
-                color="white",
+                color=tema.FUNDO,
                 width=1.5
             ),
             hovertemplate=utg.texto_hover("x", casas, "%", nome)
@@ -311,6 +318,38 @@ def grafico_barras_horizontais_composicao(df, linhas, partes, cores=None, casas=
     return fig
 
 
+def grafico_barras_mensal(df, unidade="", casas=0, com_sinal=False) -> go.Figure:
+    MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
+
+    dtf = df.sort_values("mes")
+
+    rotulos = []
+    cores = []
+    for mes, valor in zip(dtf["mes"], dtf["valor"]):
+        rotulos.append(MESES[int(mes) - 1])
+
+        if not com_sinal:
+            cores.append(tema.AZUL)
+        elif valor >= 0:
+            cores.append(tema.POSITIVO)
+        else:
+            cores.append(tema.NEGATIVO)
+
+    fig = go.Figure(go.Bar(
+        x=rotulos,
+        y=dtf["valor"],
+        marker_color=cores,
+        hovertemplate=utg.texto_hover("y", casas, unidade),
+    ))
+
+    if com_sinal:
+        fig.add_hline(y=0, line_color=tema.TEXTO_SUAVE, line_width=1)
+
+    fig.update_xaxes(type="category")  # meses como categorias, na ordem dos dados
+
+    return fig
+
+
 # GRAFICOS DE ÁREAS
 def grafico_areas_empilhadas(df, serie, cores=None, unidade="", casas=0, percentual=False) -> go.Figure:
     # se 'percentual=True', cada categoria representa sua participacao naquele ano
@@ -334,7 +373,7 @@ def grafico_areas_empilhadas(df, serie, cores=None, unidade="", casas=0, percent
             stackgroup="um", # empilha as linhas
             groupnorm=normalizacao,
             line=dict(
-                color="white",
+                color=tema.FUNDO,
                 width=1
             ),
             fillcolor=utg.cor_da_serie(cores, nome, i),
@@ -493,7 +532,7 @@ def grafico_rosca(df, rotulo, cores=None, texto_central="", casas=1, tam_furo_ce
         marker=dict(
             colors=cores_fatias,
             line=dict(
-                color="white",
+                color=tema.FUNDO,
                 width=2
             )
         ),
@@ -539,7 +578,7 @@ def grafico_treemap(df, rotulo, unidade="", casas=0) -> go.Figure:
                 [1, tema.RAMPA_AZUL[-1]]
             ],
             line=dict(
-                color="white",
+                color=tema.FUNDO,
                 width=2
             ),
             pad=dict(t=2, l=2, r=2, b=2) # espacamento interno
@@ -609,7 +648,7 @@ def grafico_halteres(df, categoria, serie, cores=None, unidade="", casas=0) -> g
             marker=dict(
                 size=11,
                 color=utg.cor_da_serie(cores, coluna, i),
-                line=dict(color="white", width=2)
+                line=dict(color=tema.FUNDO, width=2)
             ),
             hovertemplate=utg.texto_hover("x", casas, unidade, coluna)
         )

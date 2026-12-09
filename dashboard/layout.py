@@ -16,9 +16,70 @@ import dashboard.componentes as cmp
 
 import dashboard.icones as icones
 
+import dashboard.cores as tema
+
+
 MENSAGENS_STATUS = {
     "em_desenvolvimento":  f"{icones.DEV} Em desenvolvimento",
 }
+
+
+def aplicar_tema_na_pagina():
+    # o streamlit nao permite trocar o tema da pagina por sessao, entao as cores do tema escolhido sao aplicadas por CSS.
+    css = f"""
+        <style>
+        .stApp, [data-testid="stHeader"], [data-testid="stDialog"] > div {{
+            background-color: {tema.FUNDO};
+            color: {tema.TEXTO};
+        }}
+        .stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp h5, .stApp h6, .stApp label, .stApp input,
+        [data-testid="stDialog"] h2, [data-testid="stMetricValue"], [data-testid="stTab"] p,
+        [role="option"] {{
+            color: {tema.TEXTO};
+        }}
+        [data-testid="stCaptionContainer"], [data-testid="stMetricLabel"] {{
+            color: {tema.TEXTO_SUAVE};
+        }}
+        [data-testid="stVerticalBlock"], [data-testid="stExpander"] details, hr {{
+            border-color: {tema.GRADE} !important;
+        }}
+        .stApp button:not([kind="primary"]), [data-testid="stDialog"] button:not([kind="primary"]),
+        a[data-testid^="stBaseLinkButton"], [data-testid="stSelectbox"] [role="group"],
+        [role="listbox"], [data-testid="stProgressBarTrack"],
+        [data-testid="stSelectboxVirtualDropdown"], [data-testid="stTooltipContent"] {{
+            background-color: {tema.FUNDO_SECUNDARIO};
+            color: {tema.TEXTO};
+            border-color: {tema.GRADE};
+        }}
+        [data-testid="stLinkButton"] a, [data-testid="stLinkButton"] a *,
+        a[data-testid^="stBaseLinkButton"], a[data-testid^="stBaseLinkButton"] * {{
+            color: {tema.TEXTO} !important;
+            opacity: 1 !important;
+        }}
+        .stApp button[kind="tertiary"] {{
+            background-color: transparent;
+        }}
+        </style>
+    """
+    st.html(css)
+
+# painel para escolher o tema
+@st.dialog("Escolher tema")
+def modal_escolher_tema():
+    atual = tema.tema_atual()
+    colunas = st.columns(2)
+
+    for i, nome in enumerate(tema.TEMAS):
+        if nome == atual:
+            tipo = "primary"
+        else:
+            tipo = "secondary"
+
+        with colunas[i % 2]:
+            if st.button(nome, type=tipo, width="stretch", key=f"tema_{nome}"):
+                st.session_state.tema = nome
+                st.rerun()
+
 
 
 def grafico(ind: dict):
@@ -197,6 +258,9 @@ def render_footer():
         with secao(titulo):
             for caminho, url in logos:
                 st.image(preparar_img(caminho), width=LARGURA_LOGO, link=url)
+
+    st.space('small')
+    st.markdown("[:material/North: Voltar ao topo](#topo_pag)")
 
     st.divider()
 

@@ -14,14 +14,40 @@ import dashboard.formatacao as fmt
 import dashboard.graficos.grafs as graficos
 import dashboard.cores as tema
 
-def indicador_001(df: pd.DataFrame):
-    pop_estimada = dados.filtrar(df, nome_variavel="populacao")
-    cmp.exibir_valor_mais_recente_destaque(pop_estimada, "População Estimada")
+import dashboard.graficos.utils as utg
 
-    pop_estimada = cmp.slider_anos(pop_estimada, key="ind001_anos")
-    cmp.renderizar_grafico(
-        graficos.grafico_linhas(pop_estimada, unidade="habitantes")
+def mesmo_territorio(area_ano, area_atual) -> bool:
+    if pd.isna(area_ano):
+        return False
+
+    return abs(area_ano - area_atual) == 0
+
+
+def indicador_001(df: pd.DataFrame):
+    pop = dados.filtrar(df, nome_variavel="populacao")
+    pop = pop[pop['ano'] >= 1970]
+
+    cmp.exibir_valor_mais_recente_destaque(pop, "População")
+
+    pop = cmp.slider_anos(pop, key="ind001_anos")
+
+    fig = graficos.grafico_linhas(pop, unidade="habitantes")
+
+    # exibir dados de censo com um losango
+    censo = pop[pop["fonte"] == "Censo"]
+
+    fig.add_scatter(
+        x=censo["ano"],
+        y=censo["valor"],
+        mode="markers",
+        name="Censo",
+        marker=dict(symbol="diamond", size=10, color=tema.LARANJA,
+                    line=dict(color=tema.FUNDO, width=1.5)),
+        hovertemplate=utg.texto_hover("y", 0, "habitantes", "Censo"),
     )
+    fig.update_layout(showlegend=True)
+
+    cmp.renderizar_grafico(fig)
 
 def indicador_002(df: pd.DataFrame):
     taxa = dados.filtrar(df, nome_variavel="taxa_crescimento_populacao")
@@ -31,20 +57,55 @@ def indicador_002(df: pd.DataFrame):
         graficos.grafico_barras_com_sinal(taxa, unidade="% ao ano", casas=2)
     )
 
-def indicador_003(df: pd.DataFrame):
+def indicador_003(df: pd.DataFrame, df_area: pd.DataFrame):
     nomes = {"populacao_urbana": "Urbana", "populacao_rural": "Rural"}
     pop = dados.filtrar(df, nome_variavel=list(nomes))
     pop["situacao"] = pop["nome_variavel"].map(nomes)
 
-    cmp.renderizar_grafico(
-        graficos.grafico_barras_empilhadas(
-            pop,
-            serie="situacao",
-            cores=[tema.AZUL, tema.VERDE],
-            unidade="habitantes",
-            tipo_empilhamento="stack"
-        )
+    area = dados.filtrar(df_area, nome_variavel="area_geo")
+
+    if pop.empty or area.empty:
+        cmp.exibir_mensagem_sem_dados()
+        return
+
+    area_por_ano = area.set_index("ano")["valor"]
+    area_atual = area.sort_values("ano")["valor"].iloc[-1]
+
+    fig = graficos.grafico_barras_empilhadas(
+        pop,
+        serie="situacao",
+        cores=[tema.AZUL, tema.VERDE],
+        unidade="habitantes",
+        tipo_empilhamento="stack"
     )
+
+    for situacao in ["Urbana", "Rural"]:
+        parte = pop[pop["situacao"] == situacao]
+
+        opacidades = []
+        textos_area = []
+
+        for ano in parte["ano"]:
+            area_do_ano = area_por_ano.get(ano)
+
+            if mesmo_territorio(area_do_ano, area_atual):
+                opacidades.append(1.0)
+            else:
+                opacidades.append(0.35)
+
+            if pd.isna(area_do_ano):
+                textos_area.append("não informada")
+            else:
+                textos_area.append(fmt.numero(area_do_ano, 1) + " km²")
+
+        fig.update_traces(
+            selector=dict(name=situacao),
+            marker_opacity=opacidades,
+            customdata=textos_area,
+            hovertemplate=situacao + ": %{y:,.0f} habitantes<br>Área: %{customdata}<extra></extra>",
+        )
+
+    cmp.renderizar_grafico(fig)
 
 def indicador_004(df: pd.DataFrame):
     taxa = dados.filtrar(df, nome_variavel="taxa_urbanizacao")
@@ -136,7 +197,9 @@ def indicador_008(df: pd.DataFrame):
     partes = partes.dropna()
 
     razao = dados.filtrar(df, nome_variavel="razao_dependencia")
-    cmp.exibir_valor_mais_recente_destaque(razao, "Razão de dependência", unidade="a cada 100 pessoas de 15-59", casas=1)
+    cmp.exibir_valor_mais_recente_destaque(razao, "Razão de dependência",
+                                           unidade="crianças e idosos para cada 100 pessoas de 15 a 59 anos",
+                                           casas=1)
 
     cmp.renderizar_grafico(
         graficos.grafico_barras_empilhadas(
@@ -158,15 +221,45 @@ def indicador_009(df: pd.DataFrame):
 
 def indicador_010(df: pd.DataFrame):
     densidade = dados.filtrar(df, nome_variavel="densidade_demografica")
-    cmp.exibir_valor_mais_recente_destaque(densidade, "Densidade", unidade="hab./km²", casas=1)
+    area = dados.filtrar(df, nome_variavel="area_geo")
 
-    cmp.renderizar_grafico(
-        graficos.grafico_barras(densidade, unidade="hab./km²", casas=1)
+    if densidade.empty or area.empty:
+        cmp.exibir_mensagem_sem_dados()
+        return
+
+    col1, col2 = st.columns(2)
+    with col1:
+        cmp.exibir_valor_mais_recente_destaque(densidade, "Densidade", unidade="hab./km²", casas=1)
+    with col2:
+        cmp.exibir_valor_mais_recente_destaque(area, "Área do município", unidade="km²", casas=1)
+
+    # para o hover: área e densidade de um ano
+    area_por_ano = area[["ano", "valor"]].rename(columns={"valor": "area"})
+    densidade = densidade.merge(area_por_ano, on="ano", how="left")
+    densidade = densidade.sort_values("ano")
+
+    # área do ano mais recente
+    area_atual = area.sort_values("ano")["valor"].iloc[-1]
+
+    # pinta as barras que calculam com áreas diferentes com cor neutra
+    cores_barras = []
+    for area in densidade['area']:
+        if not mesmo_territorio(area, area_atual):
+            cores_barras.append(tema.NEUTRO)
+        else:
+            cores_barras.append(tema.AZUL)
+
+    fig = graficos.grafico_barras(densidade, cor_barra=cores_barras, unidade="hab./km²", casas=1)
+
+    # hover mostrando a área
+    fig.update_traces(
+        customdata=densidade["area"],
+        hovertemplate="%{y:,.1f} hab./km²<br>Área: %{customdata:,.1f} km²<extra></extra>",
     )
 
-def indicador_011(municipio: pd.DataFrame, uf: pd.DataFrame, internacional: pd.DataFrame):
-    REGIOES = ["Norte", "Nordeste", "Sudeste", "Sul", "Centro-Oeste"]
+    cmp.renderizar_grafico(fig)
 
+def indicador_011(municipio: pd.DataFrame, uf: pd.DataFrame, internacional: pd.DataFrame):
     col1, col2, col3 = st.columns(3)
     with col1:
         cmp.exibir_total_destaque(municipio, "Vieram de outro município")
@@ -195,7 +288,9 @@ def indicador_011(municipio: pd.DataFrame, uf: pd.DataFrame, internacional: pd.D
         )
 
     elif visao == "UF de origem":
-        dtf = uf[~uf["categoria_1"].isin(["Total"] + REGIOES)]  # só UFs: tira o total e as regiões
+        NAO_SAO_UF = ["Total", "Exterior", "Brasil sem especificação", "Sem declaração", "Rio Grande do Sul"]
+
+        dtf = uf[~uf["categoria_1"].isin(NAO_SAO_UF)] # só UFs: tira o total e as regiões
 
         cmp.renderizar_grafico(
             graficos.grafico_barras_horizontal(dtf.nlargest(10, "valor"), y="categoria_1", unidade="pessoas")
